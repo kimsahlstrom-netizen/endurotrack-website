@@ -42,6 +42,7 @@ form .btn { width: 100%; border: 0; cursor: pointer; font: inherit; margin-top: 
 .h2 { font-size: 24px; margin: 28px 0 12px; }
 .laps h3 { margin: 22px 0 8px; font-size: 18px; }
 .laprow { display: flex; justify-content: space-between; padding: 8px 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+label.laprow { justify-content: flex-start; gap: 10px; cursor: pointer; }
 .laprow.best { font-weight: 900; color: var(--gold-text); }
 
 .search { display: flex; gap: 8px; margin-bottom: 14px; }

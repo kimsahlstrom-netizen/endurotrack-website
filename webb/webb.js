@@ -509,7 +509,49 @@
       lapList(box, "Varv", ends.map(function (l, i) {
         return { label: "Varv " + (i + 1), seconds: l.t - (i > 0 ? ends[i - 1].t : 0) };
       }), false);
+      if (r.user_id === me) mergeLapsTool(box, r);
     }
+  }
+
+  // Merge laps (tester Thomas: the jersey pressed LAP on the watch). Laps
+  // a..b become one lap: the lap ends between them are removed from
+  // rides.laps. Same rule as RideLaps.merged (iOS) / Laps.merged (Android).
+  function mergeLapsTool(box, r) {
+    var ends = r.laps;
+    var open = el("button", "smallbtn", "Slå ihop varv"); open.type = "button";
+    var slot = el("div");
+    box.appendChild(open); box.appendChild(slot);
+    open.addEventListener("click", function () {
+      open.hidden = true;
+      slot.textContent = "";
+      slot.appendChild(el("p", "small muted", "Bocka i varven som ska bli ett varv (t.ex. när LAP tryckts av misstag)."));
+      var checks = ends.map(function (_, i) {
+        var label = el("label", "laprow");
+        var c = el("input"); c.type = "checkbox";
+        label.appendChild(c); label.appendChild(el("span", null, "Varv " + (i + 1)));
+        slot.appendChild(label);
+        return c;
+      });
+      var err = el("p", "error"); slot.appendChild(err);
+      var row = el("div", "row");
+      var go = el("button", "btn btn-gold", "Slå ihop"); go.type = "button";
+      var cancel = el("button", "smallbtn", "Avbryt"); cancel.type = "button";
+      row.appendChild(go); row.appendChild(cancel); slot.appendChild(row);
+      cancel.addEventListener("click", function () { slot.textContent = ""; open.hidden = false; });
+      go.addEventListener("click", async function () {
+        var picked = checks.map(function (c, i) { return c.checked ? i + 1 : 0; }).filter(Boolean);
+        if (picked.length < 2) { err.textContent = "Välj minst 2 varv."; return; }
+        var low = picked[0], high = picked[picked.length - 1];
+        if (!confirm("Göra varv " + low + "–" + high + " till ett varv? Det går inte att ångra.")) return;
+        var merged = ends.filter(function (_, i) { return i < low - 1 || i >= high - 1; });
+        go.disabled = true; err.textContent = "";
+        var res = await db.from("rides").update({ laps: merged }).eq("id", r.id).eq("user_id", me);
+        go.disabled = false;
+        if (res.error) { err.textContent = "Kunde inte spara. Försök igen."; return; }
+        r.laps = merged;
+        renderLaps(r);
+      });
+    });
   }
 
   function lapList(box, title, laps, tenths) {
